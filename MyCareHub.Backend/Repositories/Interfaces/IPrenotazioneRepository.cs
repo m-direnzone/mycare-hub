@@ -22,6 +22,11 @@ public interface IPrenotazioneRepository
 
     Task<Prenotazione?> CreateAsync(Prenotazione prenotazione);
 
+    /// <summary>
+    /// Blocca lo slot e inserisce la prenotazione in un'unica transazione (RPC prenota_visita).
+    /// </summary>
+    Task<Prenotazione?> PrenotaInTransazioneAsync(Prenotazione prenotazione);
+
     Task<bool> UpdateStatoAsync(Guid id, StatoPrenotazione nuovoStato);
 
     Task<bool> UpdateNoteMedicheAsync(Guid id, string noteMediche);

@@ -64,10 +64,6 @@ public class PrenotazioneService : IPrenotazioneService
         if (await PazienteHaConflittoAsync(pazienteId, slot.DataOraInizio, slot.DataOraFine))
             return null;
 
-        var slotBloccato = await _slotRepository.TryLockSlotAsync(slot.Id);
-        if (!slotBloccato)
-            return null;
-
         var now = DateTimeOffset.UtcNow;
         var prenotazione = new Prenotazione
         {
@@ -81,12 +77,9 @@ public class PrenotazioneService : IPrenotazioneService
             AggiornatoAt = now
         };
 
-        var creata = await _prenotazioneRepository.CreateAsync(prenotazione);
+        var creata = await _prenotazioneRepository.PrenotaInTransazioneAsync(prenotazione);
         if (creata is null)
-        {
-            await _slotRepository.UpdateStatoPrenotazioneAsync(slot.Id, isPrenotato: false);
             return null;
-        }
 
         return MapPrenotazione(creata, slot, medico, dettagliMedico, paziente);
     }

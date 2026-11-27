@@ -466,6 +466,29 @@ internal sealed class InMemoryPrenotazioneRepository(ClinicDb db) : IPrenotazion
         }
     }
 
+    public Task<Prenotazione?> PrenotaInTransazioneAsync(Prenotazione prenotazione)
+    {
+        lock (db.Gate)
+        {
+            if (!db.Slots.TryGetValue(prenotazione.SlotId, out var slot)
+                || slot.IsPrenotato
+                || slot.MedicoId != prenotazione.MedicoId)
+            {
+                return Task.FromResult<Prenotazione?>(null);
+            }
+
+            if (db.RejectNextPrenotazioneCreate)
+            {
+                db.RejectNextPrenotazioneCreate = false;
+                return Task.FromResult<Prenotazione?>(null);
+            }
+
+            slot.IsPrenotato = true;
+            db.Prenotazioni[prenotazione.Id] = prenotazione;
+            return Task.FromResult<Prenotazione?>(prenotazione);
+        }
+    }
+
     public Task<bool> UpdateStatoAsync(Guid id, StatoPrenotazione nuovoStato)
     {
         lock (db.Gate)

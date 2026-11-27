@@ -98,6 +98,22 @@ public class PrenotazioneRepository : IPrenotazioneRepository
         return response.Models.FirstOrDefault();
     }
 
+    public async Task<Prenotazione?> PrenotaInTransazioneAsync(Prenotazione prenotazione)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            ["p_paziente_id"] = prenotazione.PazienteId,
+            ["p_medico_id"] = prenotazione.MedicoId,
+            ["p_slot_id"] = prenotazione.SlotId
+        };
+
+        if (!string.IsNullOrWhiteSpace(prenotazione.NotePaziente))
+            parameters["p_note_paziente"] = prenotazione.NotePaziente.Trim();
+
+        var righe = await _supabase.Rpc<List<Prenotazione>>("prenota_visita", parameters);
+        return righe is { Count: > 0 } ? righe[0] : null;
+    }
+
     public async Task<bool> UpdateStatoAsync(Guid id, StatoPrenotazione nuovoStato)
     {
         var response = await _supabase
